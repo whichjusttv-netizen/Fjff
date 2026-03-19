@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Ultimate AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { background:#0d0d0d; color:#fff; font-family:sans-serif; text-align:center; }
+    #chat { max-width:600px; margin:auto; text-align:left; }
+
+    .msg { margin:8px; padding:10px; border-radius:8px; }
+    .user { background:#1a1a1a; }
+    .bot { background:#262626; }
+
+    input, select { padding:10px; margin:5px; width:80%; }
+    button { padding:10px; margin:5px; }
+
+    img { max-width:100%; border-radius:10px; margin:10px; }
+  </style>
+</head>
+<body>
+
+<h2>🌍 Ultimate AI</h2>
+
+<!-- SETTINGS -->
+<div>
+  <input id="apiKey" placeholder="Enter API Key (optional)">
+  <br>
+  <select id="model">
+    <option value="">Select Model</option>
+    <option value="mistral/mistral-7b-instruct">Mistral</option>
+    <option value="openai/gpt-3.5-turbo">GPT</option>
+  </select>
+  <br>
+  <button onclick="save()">Save Settings</button>
+</div>
+
+<hr>
+
+<div id="chat"></div>
+
+<!-- CHAT SECTION -->
+<h3>💬 Chat</h3>
+<input id="chatInput" placeholder="Ask anything...">
+<br>
+<button onclick="sendChat()">Send</button>
+
+<hr>
+
+<!-- IMAGE SECTION -->
+<h3>🎨 Image Generator</h3>
+<input id="imgInput" placeholder="Enter image prompt...">
+<br>
+<button onclick="generateImage()">Generate Image</button>
+
+<script>
+// LOAD SETTINGS
+window.onload = () => {
+  apiKey.value = localStorage.getItem("apiKey") || "";
+  model.value = localStorage.getItem("model") || "";
+};
+
+function save() {
+  localStorage.setItem("apiKey", apiKey.value);
+  localStorage.setItem("model", model.value);
+  alert("Saved!");
+}
+
+// CHAT FUNCTION
+async function sendChat() {
+  let msg = chatInput.value.trim();
+  if (!msg) return;
+
+  chat.innerHTML += `<div class="msg user">🧑: ${msg}</div>`;
+
+  let key = localStorage.getItem("apiKey");
+  let mdl = localStorage.getItem("model");
+
+  if (!key || !mdl) {
+    chat.innerHTML += `<div class="msg bot">🤖: Please enter API key and select model.</div>`;
+    return;
+  }
+
+  try {
+    let res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + key,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: mdl,
+        messages: [
+          {
+            role: "system",
+            content: "You are a powerful AI like ChatGPT. Answer everything clearly and in detail."
+          },
+          {
+            role: "user",
+            content: msg
+          }
+        ]
+      })
+    });
+
+    let data = await res.json();
+    let reply = data?.choices?.[0]?.message?.content || "Error";
+
+    chat.innerHTML += `<div class="msg bot">🤖: ${reply}</div>`;
+
+  } catch (e) {
+    chat.innerHTML += `<div class="msg bot">🤖: Network error</div>`;
+  }
+}
+
+// IMAGE FUNCTION
+async function generateImage() {
+  let prompt = imgInput.value.trim();
+  if (!prompt) return;
+
+  chat.innerHTML += `<div class="msg user">🎨: ${prompt}</div>`;
+
+  let key = localStorage.getItem("apiKey");
+
+  if (!key) {
+    chat.innerHTML += `<div class="msg bot">🤖: Enter API key first.</div>`;
+    return;
+  }
+
+  try {
+    let res = await fetch("https://openrouter.ai/api/v1/images/generations", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + key,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash-image",
+        prompt: prompt
+      })
+    });
+
+    let data = await res.json();
+    let img = data?.data?.[0]?.url;
+
+    if (img) {
+      chat.innerHTML += `<img src="${img}">`;
+    } else {
+      chat.innerHTML += `<div class="msg bot">🤖: Image error</div>`;
+    }
+
+  } catch (e) {
+    chat.innerHTML += `<div class="msg bot">🤖: Image failed</div>`;
+  }
+}
+</script>
+
+</body>
+</html>
